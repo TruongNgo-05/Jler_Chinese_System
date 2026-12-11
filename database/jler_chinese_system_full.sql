@@ -1,8 +1,11 @@
--- JLer FULL schema + demo data. Import into a NEW / EMPTY database only.
-CREATE DATABASE IF NOT EXISTS jler_chinese_system CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE jler_chinese_system;
-SET NAMES utf8mb4;
+﻿-- JLer FULL schema + demo data. Import into a NEW / EMPTY database only.
+DROP DATABASE IF EXISTS jler_chinese_system;
 
+CREATE DATABASE jler_chinese_system
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+USE jler_chinese_system;
 create table book_category_mapping (book_id integer not null, category_id integer not null, primary key (book_id, category_id)) engine=InnoDB;
 create table book_images (book_id integer not null, book_image_id integer not null auto_increment, is_thumbnail bit, created_at datetime(6), image_url TEXT not null, primary key (book_image_id)) engine=InnoDB;
 create table books (book_id integer not null auto_increment, discount_price decimal(15,2), price decimal(15,2), stock integer, description TEXT, title varchar(255) not null, primary key (book_id)) engine=InnoDB;
@@ -81,8 +84,8 @@ alter table users add constraint FKp56c1712k691lhsyewcssf40f foreign key (role_i
 -- JLer DEMO DATA: chỉ hai vai trò ADMIN / USER.
 -- Chạy trên schema đã có đầy đủ bảng (bao gồm token_version).
 -- Có thể chạy lại: không reset mật khẩu/tồn kho/dữ liệu đã có; chỉ thêm dữ liệu mẫu còn thiếu.
--- Tài khoản admin mới: admin / JLerAdmin2026! (nếu admin đã tồn tại, giữ mật khẩu cũ).
--- Người dùng mẫu: demo_user1, demo_user2 / JLerUser2026!
+-- Tài khoản admin mới: admin / 123456 (nếu admin đã tồn tại, giữ mật khẩu cũ).
+-- Người dùng mẫu: user1, user2 / 123456
 -- Các đơn/điểm học là DỮ LIỆU MẪU; không phải giao dịch ngân hàng thật.
 USE jler_chinese_system;
 SET NAMES utf8mb4;
@@ -112,7 +115,12 @@ UPDATE platform_post SET title=REPLACE(title, '[Mẫu] ', '') WHERE title LIKE '
 UPDATE platform_post SET content=REPLACE(content, '[Mẫu] ', '') WHERE content LIKE '%[Mẫu] %';
 UPDATE order_items SET item_title=REPLACE(item_title, '[Mẫu] ', '') WHERE item_title LIKE '%[Mẫu] %';
 UPDATE comments SET content=REPLACE(content, '[Mẫu] ', '') WHERE content LIKE '%[Mẫu] %';
-UPDATE users SET full_name=REPLACE(full_name,'Người dùng mẫu ','Người dùng ') WHERE username IN ('demo_user1','demo_user2') AND full_name LIKE 'Người dùng mẫu %';
+-- Nếu đã import bản cũ, đổi tên demo_user thành user và giữ nguyên user_id/dữ liệu liên quan.
+UPDATE users SET username='user1', email='user1@jler.example' WHERE username='demo_user1'
+  AND NOT EXISTS (SELECT 1 FROM users WHERE username='user1');
+UPDATE users SET username='user2', email='user2@jler.example' WHERE username='demo_user2'
+  AND NOT EXISTS (SELECT 1 FROM users WHERE username='user2');
+UPDATE users SET full_name=REPLACE(full_name,'Người dùng mẫu ','Người dùng ') WHERE username IN ('user1','user2') AND full_name LIKE 'Người dùng mẫu %';
 UPDATE shipping_orders SET full_name=REPLACE(full_name,'Người nhận mẫu ','Người nhận ') WHERE full_name IN ('Người nhận mẫu 1','Người nhận mẫu 2');
 UPDATE books SET description=REPLACE(description,'Tài liệu mẫu JLer: ','Tài liệu JLer: ') WHERE description LIKE 'Tài liệu mẫu JLer: %';
 UPDATE courses SET description=REPLACE(description,'Khóa học mẫu giúp','Khóa học giúp') WHERE description LIKE 'Khóa học mẫu giúp%';
@@ -137,16 +145,20 @@ UPDATE roles SET role_name='USER' WHERE role_id=@role_user;
 
 -- TÀI KHOẢN MẪU, mật khẩu BCrypt tương thích Spring Security
 INSERT INTO users (username, email, full_name, password, role_id, status, token_version, phone, address, created_at)
-SELECT 'admin', 'admin@jler.example', 'Quản trị JLer', '$2a$10$nKwWm/6jqtbmq.DuKDDvbOPd690J31bQST9OU2FbNm9VEAToSP5Eu', @role_admin, TRUE, 0, '0900000000', 'Địa chỉ minh họa, Hà Nội', CURRENT_TIMESTAMP
+SELECT 'admin', 'admin@jler.example', 'Quản trị JLer', '$2a$12$DjdEApw8a4V7FrWimVshmuX.wlPkuLrA1dol5mTkuCXJRzN7Tjba.', @role_admin, TRUE, 0, '0900000000', 'Địa chỉ minh họa, Hà Nội', CURRENT_TIMESTAMP
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='admin' OR email='admin@jler.example');
 INSERT INTO users (username, email, full_name, password, role_id, status, token_version, phone, address, created_at)
-SELECT 'demo_user1', 'demo_user1@jler.example', 'Người dùng 01', '$2a$10$iSX/ujsrQanIplG0qwlE2ObSy0jXLT3/FTiuqvqNW1Rp0hg6C0XfC', @role_user, TRUE, 0, '0900000001', 'Địa chỉ minh họa, Hà Nội', CURRENT_TIMESTAMP
-WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='demo_user1' OR email='demo_user1@jler.example');
-SET @u1 = (SELECT MIN(user_id) FROM users WHERE username='demo_user1');
+SELECT 'user1', 'user1@jler.example', 'Người dùng 01', '$2a$12$DjdEApw8a4V7FrWimVshmuX.wlPkuLrA1dol5mTkuCXJRzN7Tjba.', @role_user, TRUE, 0, '0900000001', 'Địa chỉ minh họa, Hà Nội', CURRENT_TIMESTAMP
+WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='user1' OR email='user1@jler.example');
+SET @u1 = (SELECT MIN(user_id) FROM users WHERE username='user1');
 INSERT INTO users (username, email, full_name, password, role_id, status, token_version, phone, address, created_at)
-SELECT 'demo_user2', 'demo_user2@jler.example', 'Người dùng 02', '$2a$10$iSX/ujsrQanIplG0qwlE2ObSy0jXLT3/FTiuqvqNW1Rp0hg6C0XfC', @role_user, TRUE, 0, '0900000002', 'Địa chỉ minh họa, Hà Nội', CURRENT_TIMESTAMP
-WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='demo_user2' OR email='demo_user2@jler.example');
-SET @u2 = (SELECT MIN(user_id) FROM users WHERE username='demo_user2');
+SELECT 'user2', 'user2@jler.example', 'Người dùng 02', '$2a$12$DjdEApw8a4V7FrWimVshmuX.wlPkuLrA1dol5mTkuCXJRzN7Tjba.', @role_user, TRUE, 0, '0900000002', 'Địa chỉ minh họa, Hà Nội', CURRENT_TIMESTAMP
+WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='user2' OR email='user2@jler.example');
+SET @u2 = (SELECT MIN(user_id) FROM users WHERE username='user2');
+-- Đặt cùng mật khẩu 123456 cho cả tài khoản test, kể cả tài khoản đã tồn tại.
+UPDATE users
+SET password='$2a$12$DjdEApw8a4V7FrWimVshmuX.wlPkuLrA1dol5mTkuCXJRzN7Tjba.', status=TRUE
+WHERE username IN ('admin','user1','user2');
 
 -- DANH MỤC VÀ SÁCH
 INSERT INTO categories (name_category)
@@ -1380,8 +1392,3 @@ UPDATE platform_post SET image_url='/uploads/jler-media/conversation.png' WHERE 
 UPDATE lessons SET video_url='/uploads/jler-media/chao-hoi.mp4',duration=42 WHERE title IN ('Chào hỏi và giới thiệu','[Mẫu] Chào hỏi và giới thiệu') AND (video_url IS NULL OR TRIM(video_url)='');
 UPDATE lessons SET video_url='/uploads/jler-media/so-dem.mp4',duration=72 WHERE title IN ('Đếm số và hỏi giá','[Mẫu] Đếm số và hỏi giá') AND (video_url IS NULL OR TRIM(video_url)='');
 COMMIT;
-UPDATE users
-SET password = '$2a$10$nKwWm/6jqtbmq.DuKDDvbOPd690J31bQST9OU2FbNm9VEAToSP5Eu',
-    status = TRUE,
-    token_version = COALESCE(token_version, 0) + 1
-WHERE username = 'admin';
